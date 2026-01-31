@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Teachable Machine Image Model</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body{
+    font-family: Arial, sans-serif;
+    text-align: center;
+    background: #f4f6f9;
+}
+button{
+    padding: 10px 20px;
+    font-size: 16px;
+    cursor: pointer;
+    margin: 10px 0;
+}
+#webcam-container{
+    margin-top: 15px;
+}
+#webcam-container canvas{
+    border-radius: 10px;
+    box-shadow: 0 4px 10px rgba(0,0,0,.2);
+}
+#label-container div{
+    font-size: 18px;
+    margin-top: 6px;
+}
+</style>
+</head>
+
+<body>
+
+<div>📷 Teachable Machine Image Model</div>
+<button type="button" onclick="init()">▶ Start</button>
+
+<div id="webcam-container"></div>
+<div id="label-container"></div>
+
+<!-- TensorFlow -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+
+<!-- Teachable Machine -->
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+<script>
+const URL = "./my_model/";
+
+let model, webcam, labelContainer, maxPredictions;
+
+async function init() {
+    try {
+        const modelURL = URL + "model.json";
+        const metadataURL = URL + "metadata.json";
+
+        model = await tmImage.load(modelURL, metadataURL);
+        maxPredictions = model.getTotalClasses();
+
+        webcam = new tmImage.Webcam(224, 224, true);
+        await webcam.setup({ facingMode: "user" });
+        await webcam.play();
+
+        document.getElementById("webcam-container").innerHTML = "";
+        document.getElementById("webcam-container").appendChild(webcam.canvas);
+
+        labelContainer = document.getElementById("label-container");
+        labelContainer.innerHTML = "";
+
+        for (let i = 0; i < maxPredictions; i++) {
+            labelContainer.appendChild(document.createElement("div"));
+        }
+
+        window.requestAnimationFrame(loop);
+
+    } catch (err) {
+        alert("❌ ไม่สามารถเปิดกล้องหรือโหลดโมเดลได้");
+        console.error(err);
+    }
+}
+
+async function loop() {
+    webcam.update();
+    await predict();
+    window.requestAnimationFrame(loop);
+}
+
+async function predict() {
+    const prediction = await model.predict(webcam.canvas);
+    for (let i = 0; i < maxPredictions; i++) {
+        labelContainer.childNodes[i].innerHTML =
+            `${prediction[i].className} : ${(prediction[i].probability * 100).toFixed(2)}%`;
+    }
+}
+</script>
+
+</body>
+</html>
